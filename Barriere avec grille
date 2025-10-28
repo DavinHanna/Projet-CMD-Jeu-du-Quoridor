@@ -1,0 +1,91 @@
+#include <stdio.h>
+//initialise toutes les cases du tableau avec un 0, qui veut dire du vide en C
+char grille[9][9] = {0};
+
+void afficher_grille()
+{
+
+    printf("  ");
+    for(int i = 0; i < 9; i++) {
+        printf("  %c ", 'A' + i);//Affiche l'ensemble des lettre de A a I
+    }
+    printf("\n"); //revient a la ligne
+
+    for(int i = 0; i < 9; i++) {
+
+        printf("%d ", i + 1);//Affiche l'ensemble des nombres de 1 a 9
+
+
+        for(int j = 0; j < 9; j++) { //On verifie chaque colonne de la ligne
+            if(grille[i][j] == 1) {
+                printf("║   "); //si la case contient 1 cela veut dire qu'il est placé une barrière verticale.
+            } else {
+                printf("|   "); //sinon on place un simple mur sans collision
+            }
+        }
+        printf("|\n");
+
+
+        printf("  ");
+        for(int j = 0; j < 9; j++) {
+            if(grille[i][j] == 2) { // Si la case contient 2 cela veut dire qu'il y a une barrière horizontale
+                printf("════");
+            } else {
+                printf("+---"); //Sinon mur sans collision
+            }
+        }
+        printf("+\n");
+    }
+}
+
+void placer_barriere()
+{
+    char colonne;
+    int ligne;
+    char orientation;
+
+    printf("\nPlacement d'une barrière :\n"); //On demande a l'utilisateur si il souhaite placer des barrieres
+    printf("Colonne (A-I) : ");//Si oui les coordonnées de celles si et leurs orientations
+    scanf(" %c", &colonne);
+    printf("Ligne (1-9) : ");
+    scanf("%d", &ligne);
+    printf("Orientation (V pour verticale, H pour horizontale) : ");
+    scanf(" %c", &orientation);
+
+
+    int col = colonne - 'A';//Permet de convertir les coordonnées de lettre en chiffre entre 0 et 8
+    ligne = ligne - 1; //permet de rendre les lignes 1 a 9 en 0 a 8 comme pour les lettres
+
+
+    if(orientation == 'V' || orientation == 'v') {
+        grille[ligne][col] = 1;//on dit que si notre grille = 1 cela veut dire qu'elle est verticale
+        if(ligne + 1 < 9) {
+            grille[ligne + 1][col] = 1; //Si on depace les limites du tableau, la barrière ira tout a droite
+        }
+    }
+    else if(orientation == 'H' || orientation == 'h') {
+        grille[ligne][col] = 2; //on dit que si notre grille = 2 cela veut dire qu'elle est horizontale
+        if(col + 1 < 9) {
+            grille[ligne][col + 1] = 2;
+        }
+    }
+}
+
+int main()
+{
+    char continuer;
+
+    do {
+        afficher_grille();
+
+        printf("\nVoulez-vous placer une barrière ? (O/N) : ");
+        scanf(" %c", &continuer);
+
+        if(continuer == 'O' || continuer == 'o') {
+            placer_barriere();
+        }
+
+    } while(continuer == 'O' || continuer == 'o');//Tout le programme ce produit uniquement lorsque le joueur décide de placer une barrère
+
+    return 0;
+}
