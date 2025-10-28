@@ -1,0 +1,621 @@
+//
+// Created by Mazouz Ilias on 30/10/2024.
+//
+#include <stdio.h>
+#include "jeu.h"
+#include "aide.h"
+#include "menu.h"
+#include <ctype.h>
+#include<stdlib.h>
+#include <string.h>
+#include <time.h>
+//#define TAILLE 17
+
+int jeu(Partie* partie) {
+    int fin_de_partie = 0;  // Indicateur de fin de partie
+
+    while (!fin_de_partie) {
+        // Affichage de la grille à chaque tour
+        affichageGrille(partie);
+
+        // Sélection du joueur à jouer
+        Joueur* joueur_actuel = &partie->joueursPartie[partie->tour % partie->nb_joueurs];
+
+        // Appel à la fonction tourjoueur pour gérer le tour de ce joueur
+        tourjoueur(partie, joueur_actuel);
+
+        // Vérification de conditions de fin de part
+
+        // Changer de tour
+        partie->tour++;
+    }
+
+    // Une fois la partie finie, on affiche un message
+    printf("La partie est terminée !\n");
+
+    return 0;
+}
+
+
+void annuler_coup(const char *fichier_actuel, const char *fichier_precedent, char grille[TAILLE][TAILLE], int *nbjoueurs, int *x1, int *y1, int *x2, int *y2, int *x3, int *y3, int *x4, int *y4) {
+    char choix;
+    printf("Voulez-vous confirmer ce coup ? (o/n) : ");
+    scanf(" %c", &choix);
+
+    if (choix == 'n' || choix == 'N') {
+        // Restaurer la grille précédente
+        charger_grille(fichier_precedent, grille, nbjoueurs, x1, y1, x2, y2, x3, y3, x4, y4);
+        printf("Coup annulé. La grille a été restaurée.\n");
+    } else {
+        // Sauvegarder l'état actuel comme précédent
+        //sauvegarderGrille(fichier_precedent, grille, *nbjoueurs, *x1, *y1, *x2, *y2, *x3, *y3, *x4, *y4);
+    }
+}
+
+/*
+void tourjoueur(int joueur, char grille[TAILLE][TAILLE], int *x1, int *y1, int *x2, int *y2, int *x3, int *y3, int *x4, int *y4, int nbjoueurs, char symbole, int diffx, int diffy) {
+    int choix;
+    char confirmation;
+
+    // Création d'un menu pour les options du joueur
+    printf("---------Tour du joueur %d (%c)---------\n", joueur, symbole);
+    printf("1) Déplacer le pion\n");
+    printf("2) Placer une barrière\n");
+    printf("3) Annuler le dernier coup\n");
+    printf("4) Quitter\n");
+    printf("--------------------------------------\n");
+    printf("Tapez votre demande : ");
+    scanf("%d", &choix);
+
+    // Actions possibles lors du jeu
+    if (choix == 1) {
+        // Déplacement du pion
+        deplacementpion(grille, x1, y1, symbole, diffx, diffy);
+    } else if (choix == 2) {
+        // Placement d'une barrière
+        barriere(grille);
+    } else if (choix == 3) {
+        // Annulation du dernier coup
+        printf("Voulez-vous annuler le dernier coup ? (o/n) : ");
+        scanf(" %c", &confirmation); // Espace avant %c pour éviter les problèmes de lecture
+        if (confirmation == 'o' || confirmation == 'O') {
+            printf("Annulation du dernier coup...\n");
+            // Appel de la fonction annuler_coup avec les bons arguments
+            annuler_coup("sauvegarde.txt", "sauvegarde_precedent.txt", grille, &nbjoueurs, x1, y1, x2, y2, x3, y3, x4, y4);
+        }
+    } else if (choix == 4) {
+        // Quitter le jeu
+        printf("Fin du jeu.\n");
+        exit(0);  // Quitter le jeu
+    }
+}
+*/
+void tourjoueur(Partie* partie, Joueur* joueur) {
+    printf("C'est le tour de %s !\n", joueur->nom);
+
+    // Affichage des informations sur le joueur
+    printf("Score: %d\n", joueur->score);
+    printf("Barrières restantes: %d\n", joueur->nb_de_barriere_restantes);
+
+    // Demande de l'action à effectuer (déplacer le pion ou poser une barrière)
+    int action;
+    printf("Choisissez une action:\n");
+    printf("1. Déplacer le pion\n");
+    printf("2. Placer une barrière\n");
+    printf("Entrez votre choix: ");
+    scanf("%d", &action);
+
+    switch (action) {
+        case 1:
+            deplacementpion(partie, joueur);  // Appel à la fonction de déplacement du pion
+        break;
+        case 2:
+            barriere(partie->grille);  // Appel à la fonction de placement de barrière
+        break;
+        default:
+            printf("Action invalide. Essayez à nouveau.\n");
+        tourjoueur(partie, joueur);  // Relancer le tour si l'action est invalide
+        break;
+    }
+}
+
+
+void affichageGrille(Partie* partie) {
+    //Mise au point de l'alignement des lettres en lignes //
+    printf("  ");
+    //Boucle pour faire les coordonnées de l'axe des abscisses//
+    for (char c = 'A'; c <= 'I'; c++) {
+        printf(" %c  ", c);
+    }
+    printf("\n");
+
+    //Boucle allant de 0 à 16 pour les coordonnées de l'axe des ordonnées //
+    for (int i = 1; i < TAILLE; i++) {
+        //On affiche un chiffre seulement si la case est paires//
+        if (i % 2 == 1) {
+            printf("%d ", i / 2 + 1);
+        } else {
+            //Espace pour les lignes impaires//
+            printf("  ");
+        }
+
+        //Affiche chacune des cases de la grilles//
+        for (int j = 1; j < TAILLE; j++) {
+            // Affiche le caractère correspondant dans la grille//
+            printf("%c ", partie->grille[i][j]);
+        }
+        printf("\n");
+    }
+}
+void creationGrille(Partie* partie) {
+    //Deux boucles qui vont permettre de réaliser la grille //
+    for (int i = 1; i < TAILLE; i++) {
+        for (int j = 1; j < TAILLE; j++) {
+            if (i % 2 == 0 && j % 2 == 0) {
+                // Cases de jeu//
+                partie->grille[i][j] = '+';
+            } else if (i % 2 == 0 && j % 2 == 1) {
+                // Colonnes pour barrières verticales//
+                partie->grille[i][j] = '-';
+            } else if (i % 2 == 1 && j % 2 == 0) {
+                // Lignes pour barrières horizontales
+                partie->grille[i][j] = '|';
+            } else {
+                // Points de rencontre entre les deux axes//
+                partie->grille[i][j] = ' ';
+            }
+        }
+    }
+}
+
+void placementPion(Partie* partie) {
+    // Position initiale du joueur 1
+    partie->grille[17][9] = (char)partie->joueursPartie[0].pion;
+    partie->joueursPartie[0].x = 17;
+    partie->joueursPartie[0].y = 9;
+
+    // Position initiale du joueur 2
+    partie->grille[1][9] = (char)partie->joueursPartie[1].pion;
+    partie->joueursPartie[1].x = 1;
+    partie->joueursPartie[1].y = 9;
+
+    if (partie->nb_joueurs == 4) {
+        // Position initiale du joueur 3
+        partie->grille[9][1] = (char)partie->joueursPartie[2].pion;
+        partie->joueursPartie[2].x = 9;
+        partie->joueursPartie[2].y = 1;
+
+        // Position initiale du joueur 4
+        partie->grille[9][17] = (char)partie->joueursPartie[3].pion;
+        partie->joueursPartie[3].x = 9;
+        partie->joueursPartie[3].y = 17;
+    }
+}
+
+/*
+void deplacementpion(Partie* partie) {
+    int direction;
+    Joueur* joueur = &partie->joueursPartie[partie->tour]; // Joueur actuel
+    printf("Choisissez la direction pour le pion %c (1: Haut, 2: Bas, 3: Gauche, 4: Droite): ", (char)joueur->pion);
+    scanf("%d", &direction);
+
+    // Stockage des positions initiales
+    int nvx = joueur->x;
+    int nvy = joueur->y;
+
+    // Calcul des nouvelles positions en fonction de la direction
+    if (direction == 1) { // Haut
+        nvx -= 2;
+    } else if (direction == 2) { // Bas
+        nvx += 2;
+    } else if (direction == 3) { // Gauche
+        nvy -= 2;
+    } else if (direction == 4) { // Droite
+        nvy += 2;
+    } else {
+        printf("Déplacement non valide !\n");
+        return;
+    }
+
+    // Vérification des collisions avec des barrières
+    if (partie->grille[(joueur->x + nvx) / 2][(joueur->y + nvy) / 2] == 'B') {
+        printf("Barrière donc mouvement non valide\n");
+        return;
+    }
+
+    // Vérification des collisions avec d'autres pions
+    for (int i = 0; i < partie->nb_joueurs; i++) {
+        if (partie->joueursPartie[i].x == nvx && partie->joueursPartie[i].y == nvy) {
+            printf("Collision avec un autre pion !\n");
+            return;
+        }
+    }
+
+    // Mise à jour de la grille et des positions
+    partie->grille[joueur->x][joueur->y] = ' '; // Ancienne position vide
+    partie->grille[nvx][nvy] = (char)joueur->pion; // Nouvelle position du pion
+    joueur->x = nvx;
+    joueur->y = nvy;
+
+    printf("Déplacement effectué vers (%d, %d).\n", nvx, nvy);
+}
+*/
+void deplacementpion(Partie* partie, Joueur* joueur) {
+    char direction;
+    int x = joueur->x;
+    int y = joueur->y;
+
+    // Demander à l'utilisateur de choisir une direction
+    printf("Joueur %s, entrez la direction de votre mouvement (H pour haut, B pour bas, G pour gauche, D pour droite) : ", joueur->nom);
+    scanf(" %c", &direction);  // Le " " avant %c est pour ignorer les espaces laissés dans le tampon.
+
+    // Déplacer le pion en fonction de la direction choisie
+    switch (direction) {
+        case 'H':  // Haut
+            if (x > 0 && partie->grille[x - 1][y] == ' ') {  // Vérifier que la case est libre
+                partie->grille[x][y] = ' ';  // La case actuelle devient vide
+                joueur->x--;  // Mettre à jour la position du joueur
+                partie->grille[joueur->x][y] = joueur->pion;  // Placer le pion à la nouvelle position
+            } else {
+                printf("Déplacement invalide.\n");
+            }
+            break;
+        case 'B':  // Bas
+            if (x < TAILLE - 1 && partie->grille[x + 1][y] == ' ') {  // Vérifier que la case est libre
+                partie->grille[x][y] = ' ';
+                joueur->x++;
+                partie->grille[joueur->x][y] = joueur->pion;
+            } else {
+                printf("Déplacement invalide.\n");
+            }
+            break;
+        case 'G':  // Gauche
+            if (y > 0 && partie->grille[x][y - 1] == ' ') {
+                partie->grille[x][y] = ' ';
+                joueur->y--;
+                partie->grille[x][joueur->y] = joueur->pion;
+            } else {
+                printf("Déplacement invalide.\n");
+            }
+            break;
+        case 'D':  // Droite
+            if (y < TAILLE - 1 && partie->grille[x][y + 1] == ' ') {
+                partie->grille[x][y] = ' ';
+                joueur->y++;
+                partie->grille[x][joueur->y] = joueur->pion;
+            } else {
+                printf("Déplacement invalide.\n");
+            }
+            break;
+        default:
+            printf("Direction invalide. Utilisez H, B, G ou D.\n");
+            break;
+    }
+}
+
+
+
+void barriere(char grille[TAILLE][TAILLE]) {
+    //Variables correspondant aux coordonées de la barrières//
+    int ligne1, ligne2;
+    char colon1, colon2;
+    char direction;
+
+    printf("Taper la ligne de la première barrière (entre 1 et 9) : ");
+    scanf("%d", &ligne1);
+    printf("Taper la colonne de la première barrière (entre A et I) : ");
+    scanf(" %c", &colon1);
+    printf("Taper la ligne de la deuxième barrière (entre 1 et 9) : ");
+    scanf("%d", &ligne2);
+    printf("Taper la colonne de la deuxième barrière (entre A et I) : ");
+    scanf(" %c", &colon2);
+    printf("Entrez la direction de la barrière (G pour Gauche, D pour Droite, H pour Haut, B pour Bas) : ");
+    scanf(" %c", &direction);
+
+    // Convertir les lignes et colonnes aux indices de la grille//
+
+    //Ajuste les lignes pour la grille//
+    ligne1 = (ligne1 - 1) * 2;
+    ligne2 = (ligne2 - 1) * 2;
+
+    //Converti les lettres en valeur numérique//
+    colon1 = (toupper(colon1) - 'A') * 2;
+    colon2 = (toupper(colon2) - 'A') * 2;
+
+
+    // Placer la barrière selon la direction spécifiée, en vérifiant les indices
+    //Barrière verticale//
+    if (direction == 'G' || direction == 'g') {
+        if (colon1 > 0 && colon2 > 0) {
+            //Vérification si il y'a une barrière à l'endroit où l'on place la barrière//
+            if (grille[ligne1][colon1 - 1] == 'B' || grille[ligne2][colon2 - 1] == 'B' ) {
+                printf("Il y' a déja une barrière à cette endroit choisissez une autre cases\n");
+            }
+            grille[ligne1][colon1 - 1] = 'B';
+            grille[ligne2][colon2 - 1] = 'B';
+        }
+        // Barrière verticale//
+    } else if (direction == 'D' || direction == 'd') {
+        if (colon1 < TAILLE - 1 && colon2 < TAILLE - 1) {
+            if (grille[ligne1][colon1 + 1] =='B' || grille[ligne2][colon2 + 1] == 'B' ) {
+                printf("Il y'a déja une barrière à cette endroit choisissez une autre cases\n");
+            }
+            grille[ligne1][colon1 + 1] = 'B';
+            grille[ligne2][colon2 + 1] = 'B';
+        }
+        // Barrière horizontale//
+    } else if (direction == 'H' || direction == 'h') {
+        if (ligne1 > 0 && ligne2 > 0) {
+            if (grille[ligne1 - 1][colon1] == 'B' || grille[ligne2 - 1][colon2] == 'B') {
+                printf("Il y'a déja une barrière à cette endroit choisissez une autre cases\n");
+            }
+
+            grille[ligne1 - 1][colon1] = 'B';
+            grille[ligne2 - 1][colon2] = 'B';
+        }
+        // Barrière horizontale//
+    } else if (direction == 'B' || direction == 'b') {
+        if (ligne1 < TAILLE - 1 && ligne2 < TAILLE - 1) {
+            if (grille[ligne1 + 1][colon1] == 'B' || grille[ligne2 + 1][colon2] == 'B') {
+                printf("Il y'a déja une barrière à cette endroit choisissez une autre cases\n");
+            }
+            grille[ligne1 + 1][colon1] = 'B';
+            grille[ligne2 + 1][colon2] = 'B';
+        }
+    } else {
+        printf("Direction invalide. Veuillez entrer G, D, H ou B.\n");
+    }
+}
+
+
+int lancer_la_partie() {
+    printf("Lancer la partie\n");
+    return 1;
+}
+
+int nombre_de_joueurs() {
+    int nb_joueurs = 0;
+    printf("Combien y a-t-il de joueurs (2 ou 4) ?\n");
+    scanf("%d", &nb_joueurs);
+    while (nb_joueurs != 2 && nb_joueurs != 4) {
+        printf("Erreur, il faut choisir soit 2 soit 4 joueurs\n");
+        scanf("%d", &nb_joueurs);
+    }
+    return nb_joueurs;
+}
+
+
+void choix_des_adversaires(Partie *partie) {
+    char fileName[100] = "Partie";
+    char dateHeure[11];
+    getDateTime(dateHeure);
+    //printf("%s\n", dateHeure);
+    strcat(fileName, dateHeure);
+    strcat(fileName, "-");
+    char nbj[2];
+    sprintf(nbj, "%d", partie->nb_joueurs);
+    strcat(fileName, nbj);
+
+    printf("filename %s \n",fileName);
+    for (int i = 0; i < partie->nb_joueurs; i++) {
+        printf("Joueur %d : Vous pouvez choisir de jouer en tant que : \n 1. Humain \n 2. Robot\n", i + 1);
+        //scanf("%d", &choix[i]);
+        scanf("%d", &partie->joueursPartie[i].typeJ);
+        //while (choix[i] != 1 && choix[i] != 2) {
+        while (partie->joueursPartie[i].typeJ != 1 && partie->joueursPartie[i].typeJ != 2) {
+            printf("Vous devez choisir soit 1 (Humain) soit 2 (Robot)\n");
+            //scanf("%d", &choix[i]);
+            scanf("%d", &partie->joueursPartie[i].typeJ);
+        }
+        //if (choix[i] == 1) {
+        if (partie->joueursPartie[i].typeJ == 1) {
+            printf("Joueur %d : Veuillez saisir votre pseudo \n", i + 1);
+            scanf("%s", &partie->joueursPartie[i].nom);
+        } else {
+            printf("Joueur %d est un robot, donc il n'a pas de nom\n", i + 1);
+            sprintf(partie->joueursPartie[i].nom, "R%d", i);
+        }
+        strcat(fileName, "-");
+        strcat(fileName, partie->joueursPartie[i].nom);
+
+        printf("Voici la table ANSI:\n\n");
+        for (int j = 0; j < 256; j++) {
+            printf("%3d: %c\t", j, (char)j);
+            if ((j + 1) % 8 == 0) {
+                printf("\n");
+            }
+        }
+        int a;
+        printf("Choisissez l'index du caractère que vous souhaitez: ");
+        scanf("%d", &a);
+        while (a<0 || a>255) {
+            printf("Erreur! Veuillez un caractere valide: ");
+            scanf("%d", &a);
+        }
+        partie->joueursPartie[i].pion = a;
+        printf("Voici votre pion pour la partie : %c\n", (char)partie->joueursPartie[i].pion);
+
+    }
+    strcat(fileName, ".txt");
+    printf("filename %s \n",fileName);
+    //return partie;
+}
+
+void saisie_des_noms(int nb_joueurs, int choix[]) {
+    char noms[4][50];
+
+    for (int i = 0; i < nb_joueurs; i++) {
+        if (choix[i] == 1) {
+            printf("Joueur %d : Veuillez saisir votre pseudo \n", i + 1);
+            scanf("%s", noms[i]);
+        } else {
+            printf("Joueur %d est un robot.\n", i + 1);
+        }
+    }
+}
+
+int* choix_du_pion(int nombre_de_joueurs) {
+    int a;
+    int tab[nombre_de_joueurs];
+    printf("Voici la table ANSI:\n\n");
+    for (int i = 0; i < 256; i++) {
+        printf("%3d: %c\t", i, (char)i);
+        if ((i + 1) % 8 == 0) {
+            printf("\n");
+        }
+    }
+    for (int j=0; j<nombre_de_joueurs; j++) {
+        printf("Choisissez le caractere que vous souhaitez: ");
+        scanf("%d", &a);
+        while (a<0 || a>255) {
+            printf("Erreur! Veuillez un caractere valide: ");
+            scanf("%d", &a);
+            tab[j] = a;
+        }
+        printf("Voici votre pion pour la partie : %c\n", (char)a);
+
+    }
+    return tab;
+}
+
+void reprendre_partie() {
+    printf("Reprise de la partie sauvegardée...\n");
+}
+void sauvegarderPartie(Partie* partie) {
+    FILE *file = fopen(partie->fichier, "w");
+    if (!file) {
+        printf("Erreur lors de l'ouverture du fichier pour sauvegarder la grille.\n");
+        return;
+    }
+
+    fprintf(file, "%d\n", partie->nb_joueurs);
+    //fprintf(file, "%d %d %d %d %d %d %d %d\n", x1, y1, x2, y2, x3, y3, x4, y4);
+
+    for (int i = 0; i < TAILLE; i++) {
+        for (int j = 0; j < TAILLE; j++) {
+            fprintf(file, "%c", partie->grille[i][j]);
+        }
+        fprintf(file, "\n");
+    }
+    fclose(file);
+}
+
+void charger_grille(const char *filename, char grille[TAILLE][TAILLE], int *nbjoueurs, int *x1, int *y1, int *x2, int *y2, int *x3, int *y3, int *x4, int *y4) {
+    FILE *file = fopen(filename, "r");
+    if (!file) {
+        printf("Erreur lors de l'ouverture du fichier pour charger la grille.\n");
+        return;
+    }
+
+    fscanf(file, "%d", nbjoueurs);
+    fscanf(file, "%d %d %d %d %d %d %d %d", x1, y1, x2, y2, x3, y3, x4, y4);
+
+    for (int i = 0; i < TAILLE; i++) {
+        for (int j = 0; j < TAILLE; j++) {
+            fscanf(file, " %c", &grille[i][j]);
+        }
+    }
+    fclose(file);
+}
+
+int verifier_joueur(const char *filename, const char *nom, int *score) {
+    FILE *file = fopen(filename, "r");
+    if (!file) {
+        printf("Erreur lors de l'ouverture du fichier des joueurs.\n");
+        return 0;
+    }
+
+    Joueur joueur;
+    while (fscanf(file, "%49s %d", joueur.nom, &joueur.score) != EOF) {
+        if (strcmp(joueur.nom, nom) == 0) {
+            *score = joueur.score;
+            fclose(file);
+            return 1;  // Joueur trouvé
+        }
+    }
+
+    fclose(file);
+    return 0;  // Joueur non trouvé
+}
+
+
+// jeu.c
+void ajouter_joueur(const char *filename, const char *nom) {
+    FILE *file = fopen(filename, "a");
+    if (!file) {
+        printf("Erreur lors de l'ouverture du fichier des joueurs.\n");
+        return;
+    }
+
+    fprintf(file, "%s %d\n", nom, 0);  // Ajouter le joueur avec un score initial de 0
+    fclose(file);
+}
+
+
+// Une structure pour représenter un joueur et son score
+// jeu.c
+void verifier_noms(int nb_joueurs) {
+    Joueur joueurs[nb_joueurs];
+    char nom_fichier[] = "scores.txt"; // Fichier contenant les scores
+    FILE *fichier = fopen(nom_fichier, "r");
+
+    if (!fichier) {
+        printf("Aucun fichier de scores trouvé. Tous les joueurs commencent avec un score de 0.\n");
+        for (int i = 0; i < nb_joueurs; i++) {
+            joueurs[i].score = 0;
+        }
+        return;
+    }
+
+    // Lecture des scores depuis le fichier
+    Joueur joueur_fichier;
+    while (fscanf(fichier, "%49s %d", joueur_fichier.nom, &joueur_fichier.score) == 2) {
+        for (int i = 0; i < nb_joueurs; i++) {
+            if (strcmp(joueurs[i].nom, joueur_fichier.nom) == 0) {
+                joueurs[i].score = joueur_fichier.score;
+                break;
+            }
+        }
+    }
+
+    fclose(fichier);
+
+    // Afficher les scores des joueurs
+    printf("Scores des joueurs :\n");
+    for (int i = 0; i < nb_joueurs; i++) {
+        printf("- %s : %d points\n", joueurs[i].nom, joueurs[i].score);
+    }
+}
+
+void afficherJoueursPartie(Partie partie) {
+    // if (partie.joueursPartie[i].typeJ == 1)
+    printf("========== Liste de joueurs de la partie ============ \n");
+    for (int i = 0; i < partie.nb_joueurs; i++) {
+        printf("Joueur %d\n \tType : %d \n \tNom : %s \n \tPion : %c \n \tScore : %d \n",
+            i + 1,
+            partie.joueursPartie[i].typeJ,
+            partie.joueursPartie[i].nom,
+            (char)partie.joueursPartie[i].pion,
+            partie.joueursPartie[i].score);
+    }
+}
+
+#include <stdio.h>
+#include <time.h>
+
+void getDateTime(char* buffer) {
+    // Obtenir l'heure actuelle
+    time_t rawtime;
+    struct tm *timeinfo;
+    //char *buffer = malloc(11); // Taille pour "yyddmmHHmm" + caractère nul
+
+    time(&rawtime);                // Obtenir l'heure brute
+    timeinfo = localtime(&rawtime); // Convertir en structure `tm`
+
+    // Formater la date et l'heure en "yyddmmHHmm"
+    strftime(buffer, 11, "%y%m%d%H%M", timeinfo);
+
+    // Afficher le résultat
+    printf("Date et heure formatée : %s\n", buffer );
+}
+
