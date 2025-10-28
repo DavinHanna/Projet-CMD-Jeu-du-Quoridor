@@ -1,0 +1,8 @@
+Mat 0
+Vali 20
+R1 0
+Aziz 0
+Habib 15
+POL 0
+A 0
+B 0
